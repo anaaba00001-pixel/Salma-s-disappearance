@@ -28,13 +28,14 @@ h1,h2,strong,.go,summary,.card strong{font-weight:400}h1{line-height:1.7}h2{font
 .score{text-align:center;background:#071b2b;color:#eee;border-radius:10px;padding:18px;margin:20px 0}.paper .score h2{margin:0;color:#b9e4e8}.rating{color:#f4cc84;font:32px sans-serif;letter-spacing:5px}.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:18px;font-size:18px}.metrics b{display:block;font:20px monospace;color:#b9e4e8}.paper .score p{font-size:17px;margin:14px 0}.score .go{background:#b9e4e8;color:#071b2b}#badge{display:block;width:min(100%,62vh);margin:14px auto}.returnLine{color:#075567;text-align:center;background:#dbeaed;padding:12px}
 @media(max-width:520px){header{gap:6px;padding:12px 3%;font-size:16px}#timer{font-size:13px;letter-spacing:0}.journal{width:39px;height:39px}.metrics b{font-size:15px}.score{padding:16px 8px}}
 @media(prefers-reduced-motion:no-preference){.paper,.opening,.hero,.grid{animation:revealPage .26s ease-out}#inside .pic,#inside .back{animation:turnPage .32s ease-out;transform-origin:center} @keyframes revealPage{from{opacity:.35;transform:translateY(8px)}} @keyframes turnPage{from{transform:perspective(800px) rotateY(68deg);opacity:.4}to{transform:perspective(800px) rotateY(0);opacity:1}}}
+.docTable{width:100%;border-collapse:collapse;line-height:1.6;font-size:18px}.docTable th,.docTable td{padding:8px 6px;border-bottom:1px solid #071b2b25;text-align:right}.docTable th{color:#075567}.docTable tr:last-child td{border-bottom:0}.docBlock{border:1px solid #071b2b35;border-radius:7px;padding:12px 14px;margin:10px 0;line-height:1.8}.docBlock h3{margin:0 0 8px;color:#075567;font-size:20px}.docChat{display:grid;gap:9px;line-height:1.7}.docMsg{max-width:88%;padding:9px 12px;border-radius:10px;background:#dcebed}.docMsg.reply{margin-inline-start:auto;background:#b9e4e8}.docMsg b{display:block;color:#075567;font-size:15px}.docNote{font-size:15px;color:#52656c;margin-top:8px}
 .lab{--pos:0%;margin:22px auto;padding:22px 26px;color:#eaf7f7;background:linear-gradient(140deg,#102f41,#071b2b 72%);border-radius:14px;font-size:20px;box-shadow:0 6px 18px #071b2b24}
 .labHead,.identity,.switch,.transport,.transport button,.timeline div{display:flex;align-items:center;gap:12px}
 .labHead,.timeline div{justify-content:space-between}
 .labHead strong{font-size:26px}.lab output,.timeline,.speed{font:14px monospace;color:#b9e4e8}
 .paper .lab p{font-size:18px;color:#b9e4e8;margin:0 0 15px}
 .channel{padding:6px 16px 9px;border-radius:8px;border:1px solid #b9e4e820;margin-top:7px;background:#071b2b60}
-.channel.chosen{border-color:#78c6cb;background:#14516780}
+.channel.chosen{border-color:#78c6cb;background:#14516780}.channelPlay{width:38px;height:38px;border-radius:50%;background:#b9e4e8;color:#071b2b;flex:0 0 auto}.channelPlay svg{width:18px;height:18px}
 .switch{font-size:21px}.switch svg,.description{color:#9ed5dc}.identity small{margin-right:auto;color:#b5d4dc;font-size:16px}
 .lab button{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
 .lab button:hover{color:white;text-decoration:none}.description{width:36px}.description[aria-expanded=true],.repeat[aria-pressed=true]{background:#b9e4e8;color:#071b2b;border-radius:6px}
@@ -101,35 +102,38 @@ function comparePanel(){
  <div class="labHead"><strong>مقارنة التسجيلات</strong><output dir="ltr">00:00 / 00:08</output></div>
  <p>يمكن تشغيل المكالمة، ثم اختيار أي موقع لسماعه من الثانية نفسها.</p>
  ${names.map((n,i)=>`<div class="channel ${i?'':'chosen'}" data-idx="${i}">
- <div class="identity"><button class="switch" aria-pressed="${!i}" onclick="switchSound(${i})">${icon(['phone','train','north','water'][i])}<span>${n}</span></button><small>${i?'عيّنة '+arLocal(i):'المكالمة'}</small>
+ <div class="identity"><button class="channelPlay" aria-label="تشغيل ${n}" onclick="switchSound(${i})">${icon('play')}</button><button class="switch" aria-pressed="${!i}" onclick="selectSound(${i})">${icon(['phone','train','north','water'][i])}<span>${n}</span></button><small>${i?'عيّنة '+arLocal(i):'المكالمة'}</small>
  <button class="description" aria-expanded="false" aria-label="نص ${n}" title="عرض الوصف" onclick="let el=this.parentElement.nextElementSibling;el.hidden=!el.hidden;this.setAttribute('aria-expanded',String(!el.hidden))">${icon('text')}</button></div>
  <div class="caption" hidden>${records[i][2]}</div>
  <div class="soundBars" dir="ltr" onclick="switchSound(${i})" style="cursor:pointer">${waves[i].map(v=>'<i style="height:'+v+'px"></i>').join('')}</div>
  <audio preload="auto" src="${sounds[i]}" onplay="monitorTrack(this)" onpause="monitorTrack(this)" onended="monitorTrack(this)"></audio>
  </div>`).join('')}
  <div class="timeline" dir="ltr"><input type="range" min="0" max="8000" value="0" step="10" oninput="scrub(this.value/1000)" aria-label="توقيت المقارنة"><div>${[0,2,4,6,8].map(n=>'<span>00:0'+n+'</span>').join('')}</div></div>
- <div class="transport"><button class="listen" onclick="listen()" aria-label="تشغيل">${icon('play')}<span>تشغيل</span></button>
- <button onclick="scrub(0)" aria-label="العودة للبداية" title="العودة للبداية">${icon('reset')}</button>
+ <div class="transport"><button onclick="scrub(0)" aria-label="العودة للبداية" title="العودة للبداية">${icon('reset')}</button>
  <button class="repeat" aria-label="تكرار" aria-pressed="false" onclick="this.setAttribute('aria-pressed',String(this.getAttribute('aria-pressed')!=='true'));currentSound().loop=this.getAttribute('aria-pressed')==='true'">${icon('repeat')}</button>
  <button class="speed" aria-label="سرعة التشغيل" dir="ltr" onclick="this.textContent=this.textContent==='1×'?'0.75×':'1×';currentSound().playbackRate=parseFloat(this.textContent)">1×</button></div></section>`
 }
 function arLocal(i){return '٠١٢٣'[i]}
 function currentSound(){return main.querySelector('.chosen audio')}
 function startSound(a){pauseOtherAudio(a);a.play().catch(()=>{if(a.isConnected&&a===currentSound()&&a.paused)a.parentElement.querySelector('.caption').hidden=false})}
+function selectSound(i){
+ const row=main.querySelector('[data-idx="'+i+'"]'),old=currentSound(),a=row.querySelector('audio')
+ if(a===old)return
+ old.pause();old.parentElement.classList.remove('chosen');old.parentElement.querySelector('.switch').setAttribute('aria-pressed','false');old.parentElement.querySelector('.channelPlay').innerHTML=icon('play')
+ row.classList.add('chosen');row.querySelector('.switch').setAttribute('aria-pressed','true')
+ a.currentTime=old.ended?0:old.currentTime;a.playbackRate=old.playbackRate;a.loop=old.loop;monitorTrack(a)
+}
 function switchSound(i){
  const row=main.querySelector('[data-idx="'+i+'"]'),old=currentSound(),a=row.querySelector('audio')
- if(a===old){listen();return}
- let pos=old.ended?0:old.currentTime
- old.pause();old.parentElement.classList.remove('chosen');old.parentElement.querySelector('.switch').setAttribute('aria-pressed','false')
- row.classList.add('chosen');row.querySelector('.switch').setAttribute('aria-pressed','true')
- a.currentTime=pos;a.playbackRate=old.playbackRate;a.loop=old.loop;startSound(a)
+ if(a!==old)selectSound(i)
+ if(a.paused){if(a.ended)a.currentTime=0;startSound(a)}else a.pause()
 }
 function listen(){let a=currentSound();if(a.paused){if(a.ended)a.currentTime=0;startSound(a)}else a.pause()}
 function scrub(v){const a=currentSound();a.currentTime=Math.min(v,7.995);monitorTrack(a)}
 function monitorTrack(a){
  if(!a.isConnected||a!==currentSound())return
  const lab=a.closest('.lab'),pos=Math.min(8,a.currentTime),run=!a.paused&&!a.ended
- const b=lab.querySelector('.listen'),name=run?'إيقاف مؤقت':'تشغيل'
+ const b=lab.querySelector('.chosen .channelPlay'),name=run?'إيقاف مؤقت':'تشغيل'
  if(b.getAttribute('aria-label')!==name){b.setAttribute('aria-label',name);b.innerHTML=icon(run?'pause':'play')+'<span>'+name+'</span>'}
  lab.querySelector('output').textContent='00:0'+Math.floor(pos)+' / 00:08'
  lab.querySelector('input').value=pos*1000
@@ -268,7 +272,17 @@ if(a[1].selectedIndex!==3)return error('الكلمة صحيحة. يمكن مرا
 s.entry=true;save();show(8,'footsteps')}
 function unlock(e){e.preventDefault();if(digits(e.target[0].value)!=='417')return error('يمكن مراجعة رقم الرحلة على قسيمة الخميس.');s.open=true;save();show(9,"unlock")}
 function dialog(title,html){document.querySelector('#label').textContent=title;document.querySelector('#inside').innerHTML=html;if(!box.open)box.showModal()}
-function zoom(i,back=false){cue("page");const f=files[i];dialog(back?f[4]:f[2],`${back?'<div class="back">'+f[5]+'</div>':pic(i)}<button class="go" onclick="zoom(${i},${!back})">${back?'العودة للصورة':'اقلب الصورة'}</button>`)}
+function backDocument(i,raw){
+ const table=(head,rows)=>`<table class="docTable"><thead><tr>${head.map(x=>'<th>'+x+'</th>').join('')}</tr></thead><tbody>${rows.map(r=>'<tr>'+r.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')}</tbody></table>`
+ if(i===1)return table(['البيان','التفصيل'],[['اليوم','الخميس'],['الموقع','المخرج الشرقي'],['فارق الكاميرا','متقدّمة ١٧ دقيقة'],['الخروج الفعلي','<bdi>21:25</bdi>'],['أمر النقل','خزائن · طلب ٥٢'],['موعد التحميل','٢٠:٥٠']])
+ if(i===2)return `<div class="docChat"><div class="docMsg"><b>سامي · ٢٠:١١</b>لو ما وقّعتي بتندمين. بيروح علينا خصم التجديد، وأنا بخسر عمولتي.</div><div class="docMsg reply"><b>سلمى · ٢٠:١٤</b>أرسلت لك موافقتي. راجع بريدك.</div></div>`
+ if(i===3)return `<section class="docBlock"><h3>إيصال الوقود</h3>${table(['البيان','القيمة'],[['التاريخ','الأربعاء'],['المحطة','محطة المخزن د'],['المبلغ','٧٦ ريالًا']])}</section><section class="docBlock"><h3>قسيمة الرحلة</h3>${table(['البيان','القيمة'],[['اليوم','الخميس'],['رقم الرحلة','<bdi>417</bdi>'],['المركبة','٤٠٥'],['وقت التوقف','٢١:٣٧']])}</section>`
+ if(i===4)return table(['البيان','التفصيل'],[['الحقيبة','٨١ · وشاح أزرق'],['تاريخ الإيداع','الأحد الماضي'],['التسليم','للمالكة · الاثنين'],['حجز الخميس','٧٩٢ · لم يُستخدم']])
+ if(i===5)return table(['الاسم','رقم التصريح'],[['سامي','٦٢٨'],['ماجد','٢٨٦'],['ليان','٨٢٦'],['نورة','٦٨٢'],['حبل النقل','طلب ٥٢']])+`<p class="docNote">صُرف للعربة عند ٢٠:٤٨</p>`
+ if(i===7)return table(['البند','التاريخ','المبلغ','آخر أربع خانات'],[['صيانة المصعد','٣ سبتمبر','٢٤٠٠','٣١٨٦'],['صيانة المصعد','٣ أكتوبر','٢٤٠٠','٣١٨٦'],['صيانة المصعد','٣ نوفمبر','٢٤٠٠','٣١٨٦'],['قرطاسية','—','٤٢٠','٨٦١٣']])
+ return raw
+}
+function zoom(i,back=false){cue("page");const f=files[i];dialog(back?f[4]:f[2],`${back?'<div class="back">'+backDocument(i,f[5])+'</div>':pic(i)}<button class="go" onclick="zoom(${i},${!back})">${back?'العودة للصورة':'اقلب الصورة'}</button>`)}
 function guide(){clock(false);
  const content=[...main.childNodes],top=window.scrollY
  main.querySelectorAll('audio').forEach(a=>a.pause())
