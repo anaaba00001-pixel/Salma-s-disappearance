@@ -34,8 +34,9 @@ h1,h2,strong,.go,summary,.card strong{font-weight:400}h1{line-height:1.7}h2{font
 .labHead,.timeline div{justify-content:space-between}
 .labHead strong{font-size:26px}.lab output,.timeline,.speed{font:14px monospace;color:#b9e4e8}
 .paper .lab p{font-size:18px;color:#b9e4e8;margin:0 0 15px}
-.channel{padding:6px 16px 9px;border-radius:8px;border:1px solid #b9e4e820;margin-top:7px;background:#071b2b60}
+.channel{padding:12px 16px;border-radius:10px;border:1px solid #b9e4e835;margin-top:14px;background:#071b2b60}
 .channel.chosen{border-color:#78c6cb;background:#14516780}.channelPlay{width:38px;height:38px;border-radius:50%;background:#b9e4e8;color:#071b2b;flex:0 0 auto}.channelPlay svg{width:18px;height:18px}
+.channelTime{display:flex;align-items:center;gap:12px;margin-top:5px;direction:ltr}.channelTime input{flex:1;min-width:0;padding:0}.channelTime output{min-width:86px;text-align:left;font:12px monospace;color:#b9e4e8}
 .switch{font-size:21px}.switch svg,.description{color:#9ed5dc}.identity small{margin-right:auto;color:#b5d4dc;font-size:16px}
 .lab button{display:inline-flex;align-items:center;justify-content:center;min-height:36px}
 .lab button:hover{color:white;text-decoration:none}.description{width:36px}.description[aria-expanded=true],.repeat[aria-pressed=true]{background:#b9e4e8;color:#071b2b;border-radius:6px}
@@ -99,45 +100,35 @@ function icon(k){return '<svg viewBox="0 0 24 24" width="21" height="21" fill="n
 function comparePanel(){
  const names=['اتصال سلمى بأمها','الرصيف الثاني','البرج الشمالي','برج المياه القديم']
  return `<section class="lab" aria-label="مقارنة التسجيلات">
- <div class="labHead"><strong>مقارنة التسجيلات</strong><output dir="ltr">00:00 / 00:08</output></div>
- <p>يمكن تشغيل المكالمة، ثم اختيار أي موقع لسماعه من الثانية نفسها.</p>
- ${names.map((n,i)=>`<div class="channel ${i?'':'chosen'}" data-idx="${i}">
- <div class="identity"><button class="channelPlay" aria-label="تشغيل ${n}" onclick="switchSound(${i})">${icon('play')}</button><button class="switch" aria-pressed="${!i}" onclick="selectSound(${i})">${icon(['phone','train','north','water'][i])}<span>${n}</span></button><small>${i?'عيّنة '+arLocal(i):'المكالمة'}</small>
+ <div class="labHead"><strong>مقارنة التسجيلات</strong></div>
+ <p>كل تسجيل يعمل بصورة مستقلة. تشغيل تسجيل جديد يوقف التسجيل السابق تلقائيًا.</p>
+ ${names.map((n,i)=>`<div class="channel" data-idx="${i}">
+ <div class="identity"><button class="channelPlay" aria-label="تشغيل ${n}" onclick="switchSound(${i})">${icon('play')}</button><button class="switch" aria-pressed="false" onclick="switchSound(${i})">${icon(['phone','train','north','water'][i])}<span>${n}</span></button><small>${i?'عيّنة '+arLocal(i):'المكالمة'}</small>
  <button class="description" aria-expanded="false" aria-label="نص ${n}" title="عرض الوصف" onclick="let el=this.parentElement.nextElementSibling;el.hidden=!el.hidden;this.setAttribute('aria-expanded',String(!el.hidden))">${icon('text')}</button></div>
  <div class="caption" hidden>${records[i][2]}</div>
  <div class="soundBars" dir="ltr" onclick="switchSound(${i})" style="cursor:pointer">${waves[i].map(v=>'<i style="height:'+v+'px"></i>').join('')}</div>
  <audio preload="auto" src="${sounds[i]}" onplay="monitorTrack(this)" onpause="monitorTrack(this)" onended="monitorTrack(this)"></audio>
+ <div class="channelTime"><input type="range" min="0" max="8000" value="0" step="10" aria-label="موضع تشغيل ${n}" oninput="seekChannel(${i},this.value/1000)"><output>00:00 / 00:08</output></div>
  </div>`).join('')}
- <div class="timeline" dir="ltr"><input type="range" min="0" max="8000" value="0" step="10" oninput="scrub(this.value/1000)" aria-label="توقيت المقارنة"><div>${[0,2,4,6,8].map(n=>'<span>00:0'+n+'</span>').join('')}</div></div>
- <div class="transport"><button onclick="scrub(0)" aria-label="العودة للبداية" title="العودة للبداية">${icon('reset')}</button>
- <button class="repeat" aria-label="تكرار" aria-pressed="false" onclick="this.setAttribute('aria-pressed',String(this.getAttribute('aria-pressed')!=='true'));currentSound().loop=this.getAttribute('aria-pressed')==='true'">${icon('repeat')}</button>
- <button class="speed" aria-label="سرعة التشغيل" dir="ltr" onclick="this.textContent=this.textContent==='1×'?'0.75×':'1×';currentSound().playbackRate=parseFloat(this.textContent)">1×</button></div></section>`
+ </section>`
 }
 function arLocal(i){return '٠١٢٣'[i]}
 function currentSound(){return main.querySelector('.chosen audio')}
-function startSound(a){pauseOtherAudio(a);a.play().catch(()=>{if(a.isConnected&&a===currentSound()&&a.paused)a.parentElement.querySelector('.caption').hidden=false})}
-function selectSound(i){
- const row=main.querySelector('[data-idx="'+i+'"]'),old=currentSound(),a=row.querySelector('audio')
- if(a===old)return
- old.pause();old.parentElement.classList.remove('chosen');old.parentElement.querySelector('.switch').setAttribute('aria-pressed','false');old.parentElement.querySelector('.channelPlay').innerHTML=icon('play')
- row.classList.add('chosen');row.querySelector('.switch').setAttribute('aria-pressed','true')
- a.currentTime=old.ended?0:old.currentTime;a.playbackRate=old.playbackRate;a.loop=old.loop;monitorTrack(a)
-}
+function startSound(a){pauseOtherAudio(a);a.play().catch(()=>{if(a.isConnected&&a.paused)a.parentElement.querySelector('.caption').hidden=false})}
 function switchSound(i){
- const row=main.querySelector('[data-idx="'+i+'"]'),old=currentSound(),a=row.querySelector('audio')
- if(a!==old)selectSound(i)
+ const row=main.querySelector('[data-idx="'+i+'"]'),a=row.querySelector('audio')
  if(a.paused){if(a.ended)a.currentTime=0;startSound(a)}else a.pause()
 }
-function listen(){let a=currentSound();if(a.paused){if(a.ended)a.currentTime=0;startSound(a)}else a.pause()}
-function scrub(v){const a=currentSound();a.currentTime=Math.min(v,7.995);monitorTrack(a)}
+function seekChannel(i,v){const a=main.querySelector('[data-idx="'+i+'"] audio');a.currentTime=Math.min(v,7.995);monitorTrack(a)}
 function monitorTrack(a){
- if(!a.isConnected||a!==currentSound())return
- const lab=a.closest('.lab'),pos=Math.min(8,a.currentTime),run=!a.paused&&!a.ended
- const b=lab.querySelector('.chosen .channelPlay'),name=run?'إيقاف مؤقت':'تشغيل'
- if(b.getAttribute('aria-label')!==name){b.setAttribute('aria-label',name);b.innerHTML=icon(run?'pause':'play')+'<span>'+name+'</span>'}
- lab.querySelector('output').textContent='00:0'+Math.floor(pos)+' / 00:08'
- lab.querySelector('input').value=pos*1000
- lab.style.setProperty('--pos',pos*12.5+'%')
+ if(!a.isConnected)return
+ const row=a.closest('.channel'),pos=Math.min(8,a.currentTime),run=!a.paused&&!a.ended
+ row.classList.toggle('chosen',run);row.querySelector('.switch').setAttribute('aria-pressed',String(run))
+ const b=row.querySelector('.channelPlay'),name=run?'إيقاف مؤقت':'تشغيل'
+ if(b.getAttribute('aria-label')!==name){b.setAttribute('aria-label',name);b.innerHTML=icon(run?'pause':'play')}
+ row.querySelector('output').textContent='00:0'+Math.floor(pos)+' / 00:08'
+ row.querySelector('.channelTime input').value=pos*1000
+ row.style.setProperty('--pos',pos*12.5+'%')
  if(run&&!a._watch){a._watch=true;requestAnimationFrame(()=>{a._watch=false;monitorTrack(a)})}
 }
 
